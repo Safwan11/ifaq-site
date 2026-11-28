@@ -1,0 +1,27 @@
+# Publishes download/IFAQ.apk as the asset of the "apk" release, so the site can send
+# downloads to GitHub's fast download servers (resumable) instead of streaming the file
+# through a Pages Function.
+name: Publish APK release
+on:
+  push:
+    branches: [main]
+    paths: ['download/IFAQ.apk', 'download/version.json', '.github/workflows/apk-release.yml']
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Upload IFAQ.apk to the "apk" release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          ver=$(jq -r .version download/version.json)
+          if gh release view apk >/dev/null 2>&1; then
+            gh release upload apk download/IFAQ.apk --clobber
+            gh release edit apk --title "IFAQ $ver (Android)" --notes "Latest IFAQ Android build: $ver. Site: https://ifaq.pages.dev"
+          else
+            gh release create apk download/IFAQ.apk --title "IFAQ $ver (Android)" --notes "Latest IFAQ Android build: $ver. Site: https://ifaq.pages.dev" --latest
+          fi
